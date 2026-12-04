@@ -28116,7 +28116,7 @@ $.W.toString
 $.YN=!0
 $.Ys=new A.yC()
 s=2
-return A.r(A.avf(new A.ZI("","")),$async$aww)
+return A.r(A.avf(new A.ZI("https://gygofxrrylkzvwodtbzw.supabase.co","sb_publishable___zML2fERnzpK5eD1NRiaw_KfsAqn5o")),$async$aww)
 case 2:q=a3
 p=A.b(["splash"],t.s)
 o=A.aCs()
