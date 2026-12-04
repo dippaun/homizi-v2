@@ -9,6 +9,7 @@ void main() {
     await tapKey(tester, 'role-tenant');
     await tapKey(tester, 'path-flats', scroll: true);
     await tapKey(tester, 'chip-dob-1998-01-01', scroll: true);
+    await tapKey(tester, 'chip-language-Gujarati', scroll: true);
     await tapKey(tester, 'chip-area-Navrangpura', scroll: true);
     await tapKey(tester, 'chip-type-full_flat', scroll: true);
     await tapKey(tester, 'chip-bhk-2', scroll: true);
@@ -42,7 +43,7 @@ void main() {
     expect(find.byKey(const Key('tab-Chats')), findsOneWidget);
     expect(find.byKey(const Key('tab-Profile')), findsOneWidget);
     expect(find.byKey(const Key('tab-Saved')), findsNothing);
-    expect(find.text('Profile posted'), findsWidgets);
+    expect(find.text('Profile posted'), findsNothing);
     await tapKey(tester, 'tab-Search');
     expect(find.text('100% match'), findsOneWidget);
     await tapKey(tester, 'property-card-demo-sai');

@@ -396,7 +396,7 @@ class ChatRecord {
 class FlatsDraft {
   String city = 'Ahmedabad';
   DateTime? dob;
-  List<String> languages = ['Gujarati', 'Hindi'];
+  List<String> languages = [];
   List<String> areas = [];
   List<String> types = [];
   List<String> bhks = [];
@@ -438,7 +438,7 @@ class MateDraft {
   int? maxCommute;
   DateTime? moveIn;
   double? maxBudget;
-  bool moveFlexible = false;
+  bool? moveFlexible;
   String? prefGender;
   String? prefFood;
   String? prefSmoking;
@@ -466,7 +466,7 @@ class ListingDraft {
   double? deposit;
   double? maintenance;
   double? brokerage;
-  bool perPerson = false;
+  bool? perPerson;
   List<String> furniture = [];
   List<String> amenities = [];
   String? parking;

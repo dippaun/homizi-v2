@@ -18,7 +18,10 @@ class FlatsDetailsPage extends StatelessWidget {
       children: [
         const FormError(),
         const SectionLabel('About you'),
-        const Text('City · Ahmedabad', style: TextStyle(color: HomiziColors.inkSoft)),
+        const Text(
+          'City · Ahmedabad',
+          style: TextStyle(color: HomiziColors.inkSoft),
+        ),
         const SectionLabel('Date of birth'),
         ChoiceWrap(
           group: 'dob',
@@ -48,7 +51,13 @@ class FlatsDetailsPage extends StatelessWidget {
         const SectionLabel('Looking for · areas'),
         ChoiceWrap(
           group: 'area',
-          options: const ['Navrangpura', 'Satellite', 'Bodakdev', 'Paldi', 'Vastrapur'],
+          options: const [
+            'Navrangpura',
+            'Satellite',
+            'Bodakdev',
+            'Paldi',
+            'Vastrapur',
+          ],
           selected: draft.areas,
           onTap: (value) {
             draft.toggle(draft.areas, value);
@@ -58,7 +67,13 @@ class FlatsDetailsPage extends StatelessWidget {
         const SectionLabel('Looking for · home'),
         ChoiceWrap(
           group: 'type',
-          options: const ['full_flat', 'shared_room', 'pg', 'rowhouse', 'bungalow'],
+          options: const [
+            'full_flat',
+            'shared_room',
+            'pg',
+            'rowhouse',
+            'bungalow',
+          ],
           label: typeLabel,
           selected: draft.types,
           onTap: (value) {
@@ -118,7 +133,11 @@ class FlatsDetailsPage extends StatelessWidget {
               : ['${draft.moveIn!.year}-${draft.moveIn!.month.toString().padLeft(2, '0')}'],
           onTap: (value) {
             final parts = value.split('-');
-            draft.moveIn = DateTime(int.parse(parts[0]), int.parse(parts[1]), 1);
+            draft.moveIn = DateTime(
+              int.parse(parts[0]),
+              int.parse(parts[1]),
+              1,
+            );
             store.touch();
           },
         ),
@@ -181,7 +200,9 @@ class FlatsDetailsPage extends StatelessWidget {
           group: 'pets',
           options: const ['yes', 'no'],
           label: (value) => value == 'yes' ? 'Pets' : 'No pets',
-          selected: draft.pets == null ? const [] : [draft.pets! ? 'yes' : 'no'],
+          selected: draft.pets == null
+              ? const []
+              : [draft.pets! ? 'yes' : 'no'],
           onTap: (value) {
             draft.pets = value == 'yes';
             store.touch();
@@ -192,7 +213,9 @@ class FlatsDetailsPage extends StatelessWidget {
           group: 'cook',
           options: const ['yes', 'no'],
           label: (value) => value == 'yes' ? 'I cook' : 'I do not cook',
-          selected: draft.cooking == null ? const [] : [draft.cooking! ? 'yes' : 'no'],
+          selected: draft.cooking == null
+              ? const []
+              : [draft.cooking! ? 'yes' : 'no'],
           onTap: (value) {
             draft.cooking = value == 'yes';
             store.touch();
@@ -215,7 +238,13 @@ class FlatsDetailsPage extends StatelessWidget {
 }
 
 class CommutePage extends StatelessWidget {
-  const CommutePage({required this.office, required this.onOffice, required this.max, required this.onMax, super.key});
+  const CommutePage({
+    required this.office,
+    required this.onOffice,
+    required this.max,
+    required this.onMax,
+    super.key,
+  });
 
   final String office;
   final ValueChanged<String> onOffice;
@@ -266,7 +295,9 @@ class FlatsPrefsPage extends StatelessWidget {
         const FormError(),
         const SectionLabel('Budget'),
         Text(
-          draft.maxBudget == null ? 'Not set' : '${inr(draft.maxBudget!)} maximum',
+          draft.maxBudget == null
+              ? 'Not set'
+              : '${inr(draft.maxBudget!)} maximum',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         const SectionLabel('Occupancy type'),
@@ -281,7 +312,10 @@ class FlatsPrefsPage extends StatelessWidget {
           },
         ),
         const SectionLabel('Location & commute'),
-        Text(draft.areas.join(', '), style: const TextStyle(color: HomiziColors.inkSoft)),
+        Text(
+          draft.areas.join(', '),
+          style: const TextStyle(color: HomiziColors.inkSoft),
+        ),
         Text(
           draft.maxCommute == null
               ? 'Commute not set'
@@ -339,7 +373,9 @@ class ScoringPage extends StatelessWidget {
           SoftCard(
             child: Row(
               children: [
-                Expanded(child: Text(fitLabels[rule.prefColumn] ?? rule.prefColumn)),
+                Expanded(
+                  child: Text(fitLabels[rule.prefColumn] ?? rule.prefColumn),
+                ),
                 Text(
                   '${rule.weight}',
                   style: const TextStyle(fontWeight: FontWeight.w800),
@@ -439,7 +475,9 @@ class MateChoicesPage extends StatelessWidget {
           group: 'pets',
           options: const ['yes', 'no'],
           label: (value) => value == 'yes' ? 'Pets' : 'No pets',
-          selected: draft.pets == null ? const [] : [draft.pets! ? 'yes' : 'no'],
+          selected: draft.pets == null
+              ? const []
+              : [draft.pets! ? 'yes' : 'no'],
           onTap: (value) {
             draft.pets = value == 'yes';
             store.touch();
@@ -479,7 +517,9 @@ class MatePrefsPage extends StatelessWidget {
           group: 'flex',
           options: const ['flexible', 'fixed'],
           label: (value) => value == 'flexible' ? 'Flexible' : 'Fixed month',
-          selected: [draft.moveFlexible ? 'flexible' : 'fixed'],
+          selected: draft.moveFlexible == null
+              ? const []
+              : [draft.moveFlexible! ? 'flexible' : 'fixed'],
           onTap: (value) {
             draft.moveFlexible = value == 'flexible';
             store.touch();

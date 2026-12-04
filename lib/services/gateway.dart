@@ -51,12 +51,18 @@ abstract class HomiziGateway {
     List<HomeListing> ownerListings = const [],
   });
 
+  /// Signed-in person from the current auth session, when their profile row exists.
+  Future<SessionUser?> restoreUser();
+
   Future<MatchBundle> listFlatMatches();
   Future<MatchBundle> listMateMatches();
   Future<MatchBundle> listTenantMatches();
 }
 
 class LocalGateway implements HomiziGateway {
+  LocalGateway({this.restored});
+
+  final SessionUser? restored;
   List<Rule> _rules = matchingRuleSeed;
   FlatsWish? _flatsWish;
   FlatsPerson? _flatsPerson;
@@ -92,6 +98,9 @@ class LocalGateway implements HomiziGateway {
     _seekers = seekers;
     _ownerListings = ownerListings;
   }
+
+  @override
+  Future<SessionUser?> restoreUser() async => restored;
 
   @override
   Future<MatchBundle> listFlatMatches() async {
@@ -222,6 +231,34 @@ class SupabaseGateway implements HomiziGateway {
     List<FlatsPerson> seekers = const [],
     List<HomeListing> ownerListings = const [],
   }) {}
+
+  @override
+  Future<SessionUser?> restoreUser() async {
+    final id = client.auth.currentSession?.user.id;
+    if (id == null || id.isEmpty) {
+      return null;
+    }
+    try {
+      final row = await client
+          .from('users')
+          .select('full_name, email, phone, profile_photo, role')
+          .eq('user_id', id)
+          .maybeSingle();
+      if (row == null) {
+        return null;
+      }
+      return SessionUser(
+        id: id,
+        name: row['full_name']?.toString() ?? '',
+        email: row['email']?.toString() ?? '',
+        phone: row['phone']?.toString() ?? '',
+        photo: row['profile_photo']?.toString(),
+        role: row['role']?.toString(),
+      );
+    } on Object {
+      return null;
+    }
+  }
 
   @override
   Future<MatchBundle> listFlatMatches() {

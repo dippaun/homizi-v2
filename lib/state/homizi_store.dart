@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:homizi/config/app_config.dart';
 import 'package:homizi/data/catalog.dart';
@@ -52,7 +54,7 @@ class HomiziStore extends ChangeNotifier {
   String messageVia = 'button';
   bool messageIsListing = false;
 
-  int _seq = 0;
+  final Random _random = Random.secure();
 
   String get stage => stack.last;
   bool get connected => gateway.connected;
@@ -63,9 +65,15 @@ class HomiziStore extends ChangeNotifier {
       stage != 'beforeRole' &&
       stage != 'splash';
 
+  /// UUID v4. A per-session counter collided on the first listing each reload.
   String nextId() {
-    _seq += 1;
-    return 'bbbbbbbb-bbbb-4bbb-8bbb-${_seq.toString().padLeft(12, '0')}';
+    final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
   }
 
   List<String> get tabs {
@@ -127,11 +135,49 @@ class HomiziStore extends ChangeNotifier {
     ];
   }
 
-  void finishSplash() {
+  Future<void> finishSplash() async {
     if (stage != 'splash') {
       return;
     }
-    reset(user == null ? 'register' : 'beforeRole');
+    final existing = user ?? await gateway.restoreUser();
+    if (existing == null) {
+      reset('register');
+      return;
+    }
+    user = existing;
+    if (existing.role == null || existing.role!.isEmpty) {
+      reset('beforeRole');
+      return;
+    }
+    tab = 0;
+    reset('shell');
+    if (!connected) {
+      return;
+    }
+    try {
+      if (existing.role == 'tenant_flats') {
+        final bundle = await gateway.listFlatMatches();
+        flatMatches = bundle.scores;
+        remoteHomes
+          ..clear()
+          ..addAll(bundle.homes);
+      } else if (existing.role == 'tenant_flatmate') {
+        final bundle = await gateway.listMateMatches();
+        mateMatches = bundle.scores;
+        remoteMates
+          ..clear()
+          ..addAll(bundle.mates);
+      } else if (existing.role == 'owner') {
+        final bundle = await gateway.listTenantMatches();
+        ownerMatches = bundle.scores;
+        remoteSeekers
+          ..clear()
+          ..addAll(bundle.seekers);
+      }
+      notifyListeners();
+    } on GateFailure {
+      // The home is open. Scores load again the next time they save.
+    }
   }
 
   void go(String next) {
@@ -201,7 +247,7 @@ class HomiziStore extends ChangeNotifier {
       case 'flatsScoring':
         await _saveFlats();
       case 'flatsDone':
-        banner = 'Profile posted';
+        banner = null;
         tab = 1;
         reset('shell');
       case 'mateChoices':
@@ -213,7 +259,7 @@ class HomiziStore extends ChangeNotifier {
       case 'mateScoring':
         await _saveMate();
       case 'mateDone':
-        banner = 'Profile posted';
+        banner = null;
         tab = 2;
         reset('shell');
       case 'listKind':
@@ -288,6 +334,7 @@ class HomiziStore extends ChangeNotifier {
   String? _flatsDetailsError() {
     final draft = flatsDraft;
     if (draft.dob == null) return 'Add your date of birth.';
+    if (draft.languages.isEmpty) return 'Choose a language.';
     if (draft.areas.isEmpty) return 'Choose an area.';
     if (draft.types.isEmpty) return 'Choose what you are looking for.';
     if (draft.bhks.isEmpty) return 'Choose a BHK.';
@@ -359,6 +406,7 @@ class HomiziStore extends ChangeNotifier {
         draft.maxCommute == null) {
       return 'Finish the roommate preferences.';
     }
+    if (draft.moveFlexible == null) return 'Choose move-in flexibility.';
     return null;
   }
 
@@ -413,6 +461,9 @@ class HomiziStore extends ChangeNotifier {
     if (listingDraft.maintenance == null) return 'Add the maintenance.';
     if (user?.role == 'broker' && listingDraft.brokerage == null) {
       return 'Add the brokerage.';
+    }
+    if (user?.role == 'broker' && listingDraft.perPerson == null) {
+      return 'Choose per person or for the home.';
     }
     return null;
   }
@@ -687,7 +738,7 @@ class HomiziStore extends ChangeNotifier {
       cleanliness: draft.prefCleanliness,
       cooking: draft.prefCooking,
       pets: draft.prefPets,
-      moveFlexible: draft.moveFlexible,
+      moveFlexible: draft.moveFlexible ?? false,
       maxCommute: draft.maxCommute,
       maxBudget: draft.maxBudget,
     );
@@ -797,7 +848,7 @@ class HomiziStore extends ChangeNotifier {
       personsLeaving: draft.personsLeaving,
       personsRequired: draft.personsRequired,
       brokerage: draft.brokerage,
-      perPerson: draft.perPerson,
+      perPerson: draft.perPerson ?? false,
       pgName: isPg ? draft.pgName.trim() : null,
       shareSingle: draft.sharings.contains('single'),
       singleRent: draft.singleRent,
