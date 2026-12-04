@@ -1,0 +1,4 @@
+# Local CLI name only. This file does not link the hosted project.
+# Hosted ref: gygofxrrylkzvwodtbzw (ap-south-1). Deep runs `supabase db push`.
+# Do not put keys, passwords, or the service role in this file.
+project_id = "homizi-v2"
