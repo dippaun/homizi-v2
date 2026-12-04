@@ -18,7 +18,20 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="HOMIZI — rentals and flatmates in India.">
+  <meta name="description" content="HOMIZI. Rentals and flatmates in India.">
+  <meta name="theme-color" content="#F75620">
+  <style>
+    html, body { margin: 0; height: 100%; background: #F75620; }
+    #homizi-loader {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: #F75620;
+    }
+    #homizi-loader .mark {
+      width: 72px; height: 72px; border-radius: 18px; background: #FFFFFF;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px; box-sizing: border-box;
+    }
+    #homizi-loader .mark span { background: #F75620; border-radius: 6px; }
+  </style>
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -45,6 +58,9 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <div id="homizi-loader" role="status" aria-label="Loading HOMIZI">
+    <div class="mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -54,5 +70,11 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loader = document.getElementById('homizi-loader');
+      if (loader) loader.remove();
+    });
+  </script>
 </body>
 </html>

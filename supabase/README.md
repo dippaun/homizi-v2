@@ -33,7 +33,7 @@ In the dashboard for `gygofxrrylkzvwodtbzw` (https://gygofxrrylkzvwodtbzw.supaba
    - `SUPABASE_URL` = `https://gygofxrrylkzvwodtbzw.supabase.co`
    - `SUPABASE_ANON_KEY` = the publishable or anon key (never the service role)
 
-`matches` has no insert policy for the signed-in role. The app scores on the device from `matching_rules`. A later server job can write `matches` with the service role. The client does not have that key.
+`matches` has no insert policy for the signed-in role. The signed-in app calls `list_flat_matches`, `list_flatmate_matches`, and `list_tenant_matches`. Those functions are security definer, check `auth.uid()`, and write the rows. Learned weights move when someone likes, skips, or sends the first message. Apply the migrations in `supabase/migrations/` yourself. This folder is not applied from here.
 
 Local check, with no hosted project:
 

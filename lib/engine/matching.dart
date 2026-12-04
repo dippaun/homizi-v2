@@ -72,7 +72,10 @@ Scored _pack({
 }
 
 List<Rule> rulesFor(List<Rule> rules, String set) {
-  return [for (final rule in rules) if (rule.ruleSet == set) rule];
+  return [
+    for (final rule in rules)
+      if (rule.ruleSet == set) rule,
+  ];
 }
 
 /// A later possession is still returned. Move-in is not a scored rule.
@@ -80,17 +83,21 @@ List<Scored> scoreListings({
   required List<Rule> rules,
   required FlatsWish pref,
   required String seekerId,
+  String city = 'Ahmedabad',
   required List<HomeListing> listings,
 }) {
   final set = rulesFor(rules, 'tenant_flats_pref_to_listings');
   final scored = <Scored>[];
+  final wantCity = city.trim().toLowerCase();
   for (final listing in listings) {
     if (listing.userId == seekerId || listing.status != 'published') {
       continue;
     }
+    if (listing.city.trim().toLowerCase() != wantCity) {
+      continue;
+    }
     final rows = <FitRow>[
-      for (final rule in set)
-        _listingRow(rule, pref, listing),
+      for (final rule in set) ?_listingRow(rule, pref, listing),
     ];
     scored.add(
       _pack(
@@ -107,7 +114,10 @@ List<Scored> scoreListings({
   return scored;
 }
 
-FitRow _listingRow(Rule rule, FlatsWish pref, HomeListing listing) {
+FitRow? _listingRow(Rule rule, FlatsWish pref, HomeListing listing) {
+  if (_listingUnanswered(rule.prefColumn, pref)) {
+    return null;
+  }
   final label = fitLabels[rule.prefColumn] ?? rule.prefColumn;
   final (ok, detail) = switch (rule.prefColumn) {
     'pref_areas' => _area(pref, listing),
@@ -128,6 +138,21 @@ FitRow _listingRow(Rule rule, FlatsWish pref, HomeListing listing) {
     weight: rule.weight,
     detail: detail,
   );
+}
+
+bool _listingUnanswered(String column, FlatsWish pref) {
+  return switch (column) {
+    'pref_areas' => pref.areas.isEmpty,
+    'pref_bhk' => pref.bhks.isEmpty,
+    'pref_max_budget' => pref.maxBudget == null,
+    'pref_listing_type' => pref.types.isEmpty,
+    'pref_furnishing' => pref.furnishing == null,
+    'pref_amenities' => pref.amenities.isEmpty,
+    'pref_occupancy_type' => pref.occupancy == null,
+    'pref_parking' => pref.parking == null,
+    'pref_max_commute_min' => pref.maxCommute == null,
+    _ => true,
+  };
 }
 
 (bool, String) _area(FlatsWish pref, HomeListing listing) {
@@ -172,9 +197,7 @@ FitRow _listingRow(Rule rule, FlatsWish pref, HomeListing listing) {
     return (false, 'No amenities chosen');
   }
   final have = listing.amenities.map((item) => item.toLowerCase()).toSet();
-  final ok = pref.amenities.every(
-    (item) => have.contains(item.toLowerCase()),
-  );
+  final ok = pref.amenities.every((item) => have.contains(item.toLowerCase()));
   return (ok, pref.amenities.join(', '));
 }
 
@@ -229,12 +252,16 @@ List<Scored> scoreMates({
 }) {
   final set = rulesFor(rules, 'flatmate_pref_to_flatmates');
   final scored = <Scored>[];
+  final wantCity = seeker.city.trim().toLowerCase();
   for (final person in people) {
     if (person.userId == seeker.userId || !person.autoPost) {
       continue;
     }
+    if (person.city.trim().toLowerCase() != wantCity) {
+      continue;
+    }
     final rows = <FitRow>[
-      for (final rule in set) _mateRow(rule, pref, seeker, person),
+      for (final rule in set) ?_mateRow(rule, pref, seeker, person),
     ];
     scored.add(
       _pack(
@@ -249,12 +276,15 @@ List<Scored> scoreMates({
   return scored;
 }
 
-FitRow _mateRow(
+FitRow? _mateRow(
   Rule rule,
   MateWish pref,
   MatePerson seeker,
   MatePerson person,
 ) {
+  if (_mateUnanswered(rule.prefColumn, pref)) {
+    return null;
+  }
   final label = fitLabels[rule.prefColumn] ?? rule.prefColumn;
   final (ok, detail) = switch (rule.prefColumn) {
     'pref_roommate_gender' => _gender(pref.gender, person.gender),
@@ -278,6 +308,20 @@ FitRow _mateRow(
     weight: rule.weight,
     detail: detail,
   );
+}
+
+bool _mateUnanswered(String column, MateWish pref) {
+  return switch (column) {
+    'pref_roommate_gender' => pref.gender == null,
+    'pref_food' => pref.food == null,
+    'pref_smoking' => pref.smoking == null,
+    'pref_drinking' => pref.drinking == null,
+    'pref_cleanliness' => pref.cleanliness == null,
+    'pref_cooking' => pref.cooking == null,
+    'pref_pets' => pref.pets == null,
+    'pref_max_commute_min' => pref.maxCommute == null,
+    _ => true,
+  };
 }
 
 (bool, String) _gender(String? pref, String? target) {
@@ -343,16 +387,21 @@ List<Scored> scoreTenants({
   required List<Rule> rules,
   required OwnerWish pref,
   required String ownerId,
+  String city = 'Ahmedabad',
   required List<FlatsPerson> tenants,
 }) {
   final set = rulesFor(rules, 'owner_pref_to_tenant_flats');
   final scored = <Scored>[];
+  final wantCity = city.trim().toLowerCase();
   for (final tenant in tenants) {
     if (tenant.userId == ownerId || !tenant.autoPost) {
       continue;
     }
+    if (tenant.city.trim().toLowerCase() != wantCity) {
+      continue;
+    }
     final rows = <FitRow>[
-      for (final rule in set) _ownerRow(rule, pref, tenant),
+      for (final rule in set) ?_ownerRow(rule, pref, tenant),
     ];
     scored.add(
       _pack(
@@ -367,7 +416,10 @@ List<Scored> scoreTenants({
   return scored;
 }
 
-FitRow _ownerRow(Rule rule, OwnerWish pref, FlatsPerson tenant) {
+FitRow? _ownerRow(Rule rule, OwnerWish pref, FlatsPerson tenant) {
+  if (_ownerUnanswered(rule.prefColumn, pref)) {
+    return null;
+  }
   final label = fitLabels[rule.prefColumn] ?? rule.prefColumn;
   final (ok, detail) = switch (rule.prefColumn) {
     'pref_looking_for' => (
@@ -394,6 +446,16 @@ FitRow _ownerRow(Rule rule, OwnerWish pref, FlatsPerson tenant) {
     weight: rule.weight,
     detail: detail,
   );
+}
+
+bool _ownerUnanswered(String column, OwnerWish pref) {
+  return switch (column) {
+    'pref_looking_for' => pref.lookingFor == null,
+    'pref_smoker_allowed' => pref.smokerAllowed == null,
+    'pref_drinker_allowed' => pref.drinkerAllowed == null,
+    'pref_late_coming_allowed' => pref.lateAllowed == null,
+    _ => true,
+  };
 }
 
 (bool, String) _allowed(bool? allowed, bool? actual, String name) {

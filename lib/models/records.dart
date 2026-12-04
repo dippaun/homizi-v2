@@ -118,6 +118,8 @@ class HomeListing {
     this.brokerage,
     this.perPerson = false,
     this.pgName,
+    this.city = 'Ahmedabad',
+    this.cover,
     this.shareSingle = false,
     this.singleRent,
     this.singleDeposit,
@@ -164,6 +166,8 @@ class HomeListing {
   final double? brokerage;
   final bool perPerson;
   final String? pgName;
+  final String city;
+  final String? cover;
   final bool shareSingle;
   final double? singleRent;
   final double? singleDeposit;
@@ -300,12 +304,14 @@ class MatePerson {
     this.pets,
     this.moveIn,
     this.maxBudget,
+    this.city = 'Ahmedabad',
     this.autoPost = true,
   });
 
   final String userId;
   final String name;
   final String? photo;
+  final String city;
   final String? gender;
   final String? food;
   final String? smoking;
@@ -484,8 +490,7 @@ class ListingDraft {
   double? tripleDeposit;
   double? tripleMaintenance;
 
-  bool get isRow =>
-      listingType == 'rowhouse' || listingType == 'bungalow';
+  bool get isRow => listingType == 'rowhouse' || listingType == 'bungalow';
 
   void toggle(List<String> values, String value) {
     if (values.contains(value)) {

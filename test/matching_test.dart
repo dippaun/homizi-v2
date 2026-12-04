@@ -9,9 +9,8 @@ import 'package:homizi/models/records.dart';
 
 void main() {
   test('seed weights match the migration and add up to 100', () {
-    final sql = File(
-      'supabase/migrations/20261204180000_homizi_schema.sql',
-    ).readAsStringSync();
+    final sql = File('supabase/migrations/20261204180000_homizi_schema.sql')
+        .readAsStringSync();
     final totals = <String, int>{};
     for (final rule in matchingRuleSeed) {
       expect(sql.contains("'${rule.prefColumn}'"), isTrue);
@@ -76,10 +75,21 @@ void main() {
       seeker: seeker,
       people: demoMates(),
     );
-    expect(scored.map((row) => row.matchedName), containsAll(['Ananya Deshpande', 'Harsh Patel']));
-    final ananya = scored.firstWhere((row) => row.matchedName == 'Ananya Deshpande');
-    expect(ananya.fits.firstWhere((row) => row.column == 'pref_food').ok, isTrue);
-    expect(ananya.fits.firstWhere((row) => row.column == 'pref_roommate_gender').ok, isTrue);
+    expect(
+      scored.map((row) => row.matchedName),
+      containsAll(['Ananya Deshpande', 'Harsh Patel']),
+    );
+    final ananya = scored.firstWhere(
+      (row) => row.matchedName == 'Ananya Deshpande',
+    );
+    expect(
+      ananya.fits.firstWhere((row) => row.column == 'pref_food').ok,
+      isTrue,
+    );
+    expect(
+      ananya.fits.firstWhere((row) => row.column == 'pref_roommate_gender').ok,
+      isTrue,
+    );
   });
 
   test('owner rules reject a night owl when late coming is not allowed', () {
@@ -144,6 +154,57 @@ void main() {
       ),
       'Hello Suresh, I saw your 2 BHK full flat in Navrangpura at ₹14,000 / month on HOMIZI. I am interested. Is it still available?',
     );
+  });
+
+  test('an unanswered field is left out and another city is hidden', () {
+    final scored = scoreListings(
+      rules: matchingRuleSeed,
+      pref: FlatsWish(maxBudget: 15000),
+      seekerId: 'seeker',
+      city: 'Ahmedabad',
+      listings: [
+        ...demoListings(),
+        HomeListing(
+          id: 'demo-pune',
+          userId: 'other',
+          ownerName: 'Pune Owner',
+          kind: 'owner',
+          listingType: 'full_flat',
+          title: 'Kothrud flat',
+          area: 'Kothrud',
+          landmark: 'Near Kothrud',
+          pincode: '411038',
+          city: 'Pune',
+          furniture: const [],
+          amenities: const [],
+          nearby: const {},
+          photos: const ['Room'],
+          rent: 14000,
+          bhk: '2',
+          status: 'published',
+        ),
+      ],
+    );
+    final sai = scored.firstWhere((row) => row.listingId == 'demo-sai');
+    expect(sai.score, 100);
+    expect(sai.fits, hasLength(1));
+    expect(sai.fits.single.column, 'pref_max_budget');
+    expect(scored.any((row) => row.listingId == 'demo-pune'), isFalse);
+    final miss = scored.firstWhere((row) => row.listingId == 'demo-bodakdev');
+    expect(miss.score, 0);
+    expect(scored, contains(miss));
+  });
+
+  test('the screen store asks the gateway instead of scoring', () {
+    final store = File('lib/state/homizi_store.dart').readAsStringSync();
+    final gateway = File('lib/services/gateway.dart').readAsStringSync();
+    expect(store.contains('scoreListings'), isFalse);
+    expect(store.contains('scoreMates'), isFalse);
+    expect(store.contains('scoreTenants'), isFalse);
+    expect(store.contains('listFlatMatches'), isTrue);
+    expect(gateway.contains("rpc('list_flat_matches')"), isTrue);
+    expect(gateway.contains("rpc('list_flatmate_matches')"), isTrue);
+    expect(gateway.contains("rpc('list_tenant_matches')"), isTrue);
   });
 
   test('photo sequence requires room, kitchen and WC in order', () {

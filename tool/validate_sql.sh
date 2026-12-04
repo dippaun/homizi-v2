@@ -25,11 +25,15 @@ validate() {
   run -d postgres -v ON_ERROR_STOP=1 -c "drop database if exists ${db};"
   run -d postgres -v ON_ERROR_STOP=1 -c "create database ${db};"
   run -d "$db" -v ON_ERROR_STOP=1 -f "$ROOT/tool/auth_stub.sql"
-  run -d "$db" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/migrations/20261204180000_homizi_schema.sql"
+  local migration
+  for migration in "$ROOT"/supabase/migrations/*.sql; do
+    run -d "$db" -v ON_ERROR_STOP=1 -f "$migration"
+  done
   if [[ -n "$extras" ]]; then
     run -d "$db" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/optional/20261204190000_profile_extras.sql"
   else
     run -d "$db" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/tests/rls_check.sql"
+    run -d "$db" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/tests/matching_check.sql"
   fi
 }
 

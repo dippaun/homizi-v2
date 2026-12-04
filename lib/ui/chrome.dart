@@ -91,7 +91,8 @@ class HomiziPage extends StatelessWidget {
             ),
           ],
         ),
-        bottomNavigationBar: footer ??
+        bottomNavigationBar:
+            footer ??
             (action == null
                 ? null
                 : Padding(
@@ -179,9 +180,9 @@ class PrimaryButton extends StatelessWidget {
       child: FilledButton(
         key: Key(buttonKey),
         style: FilledButton.styleFrom(
-          backgroundColor: HomiziColors.orange,
-          foregroundColor: HomiziColors.white,
-          disabledBackgroundColor: HomiziColors.orangeWash,
+          backgroundColor: HomiziColors.primary,
+          foregroundColor: HomiziColors.onPrimary,
+          disabledBackgroundColor: HomiziColors.accentDisabled,
           disabledForegroundColor: HomiziColors.ink,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -221,7 +222,7 @@ class FormError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final error = HomiziScope.of(context).error;
-    if (error == null) {
+    if (error == null || error == photoRequiredMessage) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -269,7 +270,7 @@ class ChoiceWrap extends StatelessWidget {
               color: HomiziColors.ink,
               fontWeight: FontWeight.w700,
             ),
-            selectedColor: HomiziColors.orangeWash,
+            selectedColor: HomiziColors.accentWash,
             backgroundColor: HomiziColors.white,
             side: BorderSide(
               color: selected.contains(option)
@@ -339,47 +340,56 @@ class RoleTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = HomiziScope.of(context);
     return Material(
-      color: HomiziColors.white,
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            for (var i = 0; i < store.tabs.length; i++)
-              Expanded(
-                child: InkWell(
-                  key: Key('tab-${store.tabs[i]}'),
-                  onTap: () => store.setTab(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _icon(store.tabs[i]),
-                          size: 20,
-                          color: store.tab == i
-                              ? HomiziColors.orange
-                              : HomiziColors.muted,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          store.tabs[i],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
+      color: HomiziColors.glass,
+      elevation: 8,
+      shadowColor: HomiziColors.shadowSoft,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: HomiziColors.line)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            children: [
+              for (var i = 0; i < store.tabs.length; i++)
+                Expanded(
+                  child: InkWell(
+                    key: Key('tab-${store.tabs[i]}'),
+                    onTap: () => store.setTab(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _icon(store.tabs[i]),
+                            size: 20,
                             color: store.tab == i
-                                ? HomiziColors.orange
-                                : HomiziColors.muted,
+                                ? HomiziColors.logoOrange
+                                : HomiziColors.ink.withValues(alpha: 0.72),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            store.tabs[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: store.tab == i
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: store.tab == i
+                                  ? HomiziColors.logoOrange
+                                  : HomiziColors.ink.withValues(alpha: 0.72),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -399,6 +409,32 @@ class RoleTabs extends StatelessWidget {
   }
 }
 
+class EmptyNote extends StatelessWidget {
+  const EmptyNote({required this.title, required this.body, super.key});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.home_outlined, color: HomiziColors.primary),
+          const SizedBox(height: 8),
+          Text(title, style: homiziTitle.copyWith(fontSize: 18)),
+          const SizedBox(height: 4),
+          Text(
+            body,
+            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class SoftCard extends StatelessWidget {
   const SoftCard({required this.child, super.key});
 
@@ -411,9 +447,16 @@ class SoftCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: HomiziColors.glass,
+        borderRadius: BorderRadius.circular(HomiziSpace.card),
         border: Border.all(color: HomiziColors.line),
+        boxShadow: const [
+          BoxShadow(
+            color: HomiziColors.shadowSoft,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: child,
     );

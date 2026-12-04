@@ -1,6 +1,26 @@
+import 'dart:convert';
+
 import 'package:homizi/config/app_config.dart';
+import 'package:homizi/data/rule_seed.dart';
+import 'package:homizi/engine/matching.dart';
 import 'package:homizi/models/records.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Scores and the people or homes they describe.
+/// A connected gateway fills [homes], [mates], or [seekers] from the RPC.
+class MatchBundle {
+  const MatchBundle({
+    required this.scores,
+    this.homes = const [],
+    this.mates = const [],
+    this.seekers = const [],
+  });
+
+  final List<Scored> scores;
+  final List<HomeListing> homes;
+  final List<MatePerson> mates;
+  final List<FlatsPerson> seekers;
+}
 
 class GateFailure implements Exception {
   GateFailure(this.message);
@@ -17,11 +37,120 @@ abstract class HomiziGateway {
   Future<void> saveListing(HomeListing listing);
   Future<void> saveSwipe(SwipeRecord swipe);
   Future<void> saveChat(ChatRecord chat);
+
+  /// Offline sample inputs. The database reads its own rows and ignores this.
+  void stageSample({
+    List<Rule> rules = const [],
+    FlatsWish? flatsWish,
+    FlatsPerson? flatsPerson,
+    MateWish? mateWish,
+    MatePerson? matePerson,
+    List<HomeListing> homes = const [],
+    List<MatePerson> mates = const [],
+    List<FlatsPerson> seekers = const [],
+    List<HomeListing> ownerListings = const [],
+  });
+
+  Future<MatchBundle> listFlatMatches();
+  Future<MatchBundle> listMateMatches();
+  Future<MatchBundle> listTenantMatches();
 }
 
 class LocalGateway implements HomiziGateway {
+  List<Rule> _rules = matchingRuleSeed;
+  FlatsWish? _flatsWish;
+  FlatsPerson? _flatsPerson;
+  MateWish? _mateWish;
+  MatePerson? _matePerson;
+  List<HomeListing> _homes = const [];
+  List<MatePerson> _mates = const [];
+  List<FlatsPerson> _seekers = const [];
+  List<HomeListing> _ownerListings = const [];
+
   @override
   bool get connected => false;
+
+  @override
+  void stageSample({
+    List<Rule> rules = const [],
+    FlatsWish? flatsWish,
+    FlatsPerson? flatsPerson,
+    MateWish? mateWish,
+    MatePerson? matePerson,
+    List<HomeListing> homes = const [],
+    List<MatePerson> mates = const [],
+    List<FlatsPerson> seekers = const [],
+    List<HomeListing> ownerListings = const [],
+  }) {
+    _rules = rules.isEmpty ? matchingRuleSeed : rules;
+    _flatsWish = flatsWish;
+    _flatsPerson = flatsPerson;
+    _mateWish = mateWish;
+    _matePerson = matePerson;
+    _homes = homes;
+    _mates = mates;
+    _seekers = seekers;
+    _ownerListings = ownerListings;
+  }
+
+  @override
+  Future<MatchBundle> listFlatMatches() async {
+    final wish = _flatsWish;
+    final person = _flatsPerson;
+    if (wish == null || person == null) {
+      return const MatchBundle(scores: []);
+    }
+    return MatchBundle(
+      scores: scoreListings(
+        rules: _rules,
+        pref: wish,
+        seekerId: person.userId,
+        city: person.city,
+        listings: _homes,
+      ),
+    );
+  }
+
+  @override
+  Future<MatchBundle> listMateMatches() async {
+    final wish = _mateWish;
+    final person = _matePerson;
+    if (wish == null || person == null) {
+      return const MatchBundle(scores: []);
+    }
+    return MatchBundle(
+      scores: scoreMates(
+        rules: _rules,
+        pref: wish,
+        seeker: person,
+        people: _mates,
+      ),
+    );
+  }
+
+  @override
+  Future<MatchBundle> listTenantMatches() async {
+    final scores = <Scored>[];
+    for (final listing in _ownerListings) {
+      final pref = listing.ownerPref;
+      if (listing.kind != 'owner' ||
+          !listing.accurateMatching ||
+          pref == null) {
+        continue;
+      }
+      scores.addAll(
+        scoreTenants(
+          rules: _rules,
+          pref: pref,
+          ownerId: listing.userId,
+          city: listing.city,
+          tenants: _seekers,
+        ),
+      );
+    }
+    scores.sort((a, b) => b.score.compareTo(a.score));
+    return MatchBundle(scores: scores);
+  }
 
   @override
   Future<void> sendOtp(String phoneE164) async {
@@ -73,10 +202,40 @@ class SupabaseGateway implements HomiziGateway {
     try {
       await client.auth.signInWithOtp(phone: phoneE164);
     } on AuthException catch (error) {
-      throw GateFailure(mapAuthMessage(error.message));
+      throw GateFailure(mapAuthMessage(error.message, code: error.code));
     } on Object {
-      throw GateFailure('The connection dropped. Check your network and try again.');
+      throw GateFailure(
+        'The connection dropped. Check your network and try again.',
+      );
     }
+  }
+
+  @override
+  void stageSample({
+    List<Rule> rules = const [],
+    FlatsWish? flatsWish,
+    FlatsPerson? flatsPerson,
+    MateWish? mateWish,
+    MatePerson? matePerson,
+    List<HomeListing> homes = const [],
+    List<MatePerson> mates = const [],
+    List<FlatsPerson> seekers = const [],
+    List<HomeListing> ownerListings = const [],
+  }) {}
+
+  @override
+  Future<MatchBundle> listFlatMatches() {
+    return _bundle(() => client.rpc('list_flat_matches'));
+  }
+
+  @override
+  Future<MatchBundle> listMateMatches() {
+    return _bundle(() => client.rpc('list_flatmate_matches'));
+  }
+
+  @override
+  Future<MatchBundle> listTenantMatches() {
+    return _bundle(() => client.rpc('list_tenant_matches'));
   }
 
   @override
@@ -96,11 +255,13 @@ class SupabaseGateway implements HomiziGateway {
       }
       return id;
     } on AuthException catch (error) {
-      throw GateFailure(mapAuthMessage(error.message));
+      throw GateFailure(mapAuthMessage(error.message, code: error.code));
     } on GateFailure {
       rethrow;
     } on Object {
-      throw GateFailure('The connection dropped. Check your network and try again.');
+      throw GateFailure(
+        'The connection dropped. Check your network and try again.',
+      );
     }
   }
 
@@ -175,7 +336,9 @@ class SupabaseGateway implements HomiziGateway {
             'cooking': person.cooking,
             'pets': person.pets,
             'office_address': person.office,
-            'move_in_month': person.moveIn == null ? null : _date(person.moveIn!),
+            'move_in_month': person.moveIn == null
+                ? null
+                : _date(person.moveIn!),
             'max_budget': person.maxBudget,
             'auto_post_profile': person.autoPost,
           }, onConflict: 'user_id')
@@ -331,6 +494,22 @@ class SupabaseGateway implements HomiziGateway {
     });
   }
 
+  Future<MatchBundle> _bundle(Future<dynamic> Function() body) async {
+    try {
+      return parseMatchBundle(await body());
+    } on PostgrestException catch (error) {
+      throw GateFailure(
+        error.message.isEmpty
+            ? 'Matches could not be loaded. Please try again.'
+            : 'Matches could not be loaded. ${error.message}',
+      );
+    } on Object {
+      throw GateFailure(
+        'The connection dropped. Check your network and try again.',
+      );
+    }
+  }
+
   Future<void> _guard(Future<void> Function() body) async {
     try {
       await body();
@@ -341,30 +520,211 @@ class SupabaseGateway implements HomiziGateway {
             : 'That did not save. ${error.message}',
       );
     } on Object {
-      throw GateFailure('The connection dropped. Check your network and try again.');
+      throw GateFailure(
+        'The connection dropped. Check your network and try again.',
+      );
     }
   }
 }
 
-String mapAuthMessage(String message) {
-  final lower = message.toLowerCase();
-  if (lower.contains('expired')) {
+String mapAuthMessage(String message, {String? code}) {
+  final token = '${code ?? ''} $message'.toLowerCase();
+  if (token.contains('otp_expired') || token.contains('expired')) {
     return 'That code has expired. Request a new one. Check the 6 digits from the latest message.';
   }
-  if (lower.contains('phone_provider') ||
-      lower.contains('signups not allowed') ||
-      (lower.contains('provider') && lower.contains('disabled'))) {
+  if (token.contains('phone_provider_disabled') ||
+      token.contains('unsupported phone provider') ||
+      token.contains('phone_provider') ||
+      token.contains('signups not allowed') ||
+      (token.contains('provider') && token.contains('disabled'))) {
     return phoneProviderOffMessage;
   }
-  if (lower.contains('rate') || lower.contains('too many')) {
+  if (token.contains('over_sms_send_rate_limit') ||
+      token.contains('rate') ||
+      token.contains('too many')) {
     return 'Too many text messages were requested. Please wait a minute and try again.';
   }
-  if (lower.contains('invalid') ||
-      lower.contains('token') ||
-      lower.contains('otp')) {
+  if (token.contains('sms_send_failed')) {
+    return smsSendFailedMessage;
+  }
+  if (token.contains('invalid') ||
+      token.contains('token') ||
+      token.contains('otp')) {
     return incorrectOtpMessage;
   }
   return 'That did not work. Please try again.';
+}
+
+MatchBundle parseMatchBundle(dynamic raw) {
+  final scores = <Scored>[];
+  final homes = <HomeListing>[];
+  final mates = <MatePerson>[];
+  final seekers = <FlatsPerson>[];
+  for (final item in _asList(raw)) {
+    final map = _asMap(item);
+    scores.add(
+      Scored(
+        matchedUserId: map['matched_user_id']?.toString() ?? '',
+        matchedName: map['matched_name']?.toString() ?? '',
+        listingId: map['listing_id']?.toString(),
+        listingKind: map['listing_kind']?.toString(),
+        matchType: map['match_type']?.toString() ?? 'flat',
+        score: (map['score'] as num?)?.round() ?? 0,
+        matchedOn: [
+          for (final name in _asList(map['matched_on'])) name.toString(),
+        ],
+        fits: [
+          for (final row in _asList(map['fits']))
+            FitRow(
+              column: _asMap(row)['column']?.toString() ?? '',
+              label: _asMap(row)['label']?.toString() ?? '',
+              ok: _asMap(row)['ok'] == true,
+              weight: (_asMap(row)['weight'] as num?)?.round() ?? 0,
+              detail: _asMap(row)['detail']?.toString() ?? '',
+            ),
+        ],
+      ),
+    );
+    if (map['home'] != null) {
+      homes.add(_homeFrom(_asMap(map['home'])));
+    }
+    if (map['mate'] != null) {
+      mates.add(_mateFrom(_asMap(map['mate'])));
+    }
+    if (map['seeker'] != null) {
+      seekers.add(_seekerFrom(_asMap(map['seeker'])));
+    }
+  }
+  return MatchBundle(
+    scores: scores,
+    homes: homes,
+    mates: mates,
+    seekers: seekers,
+  );
+}
+
+HomeListing _homeFrom(Map<String, dynamic> json) {
+  return HomeListing(
+    id: json['id']?.toString() ?? '',
+    userId: json['user_id']?.toString() ?? '',
+    ownerName: json['owner_name']?.toString() ?? 'HOMIZI',
+    kind: json['kind']?.toString() ?? 'owner',
+    listingType: json['listing_type']?.toString() ?? 'full_flat',
+    title: json['title']?.toString() ?? '',
+    area: json['area']?.toString() ?? '',
+    landmark: json['landmark']?.toString() ?? '',
+    pincode: json['pincode']?.toString().trim() ?? '',
+    furniture: _strings(json['furniture']),
+    amenities: _strings(json['amenities']),
+    nearby: _stringMap(json['nearby']),
+    photos: _strings(json['photos']),
+    buildingName: json['building_name']?.toString(),
+    societyName: json['society_name']?.toString(),
+    possession: _day(json['possession']),
+    bhk: json['bhk']?.toString(),
+    rent: _num(json['rent']),
+    deposit: _num(json['deposit']),
+    maintenance: _num(json['maintenance']),
+    parking: json['parking']?.toString(),
+    consent: json['consent'] == true,
+    status: json['status']?.toString() ?? 'published',
+    city: json['city']?.toString() ?? 'Ahmedabad',
+    livingThere: json['living_there'] is bool
+        ? json['living_there'] as bool
+        : null,
+    personsRequired: (json['persons_required'] as num?)?.toInt(),
+    brokerage: _num(json['brokerage']),
+    perPerson: json['per_person'] == true,
+    pgName: json['pg_name']?.toString(),
+    shareSingle: json['share_single'] == true,
+    singleRent: _num(json['single_rent']),
+    shareDouble: json['share_double'] == true,
+    doubleRent: _num(json['double_rent']),
+    shareTriple: json['share_triple'] == true,
+    tripleRent: _num(json['triple_rent']),
+  );
+}
+
+MatePerson _mateFrom(Map<String, dynamic> json) {
+  return MatePerson(
+    userId: json['user_id']?.toString() ?? '',
+    name: json['name']?.toString() ?? '',
+    office: json['office']?.toString() ?? '',
+    city: json['city']?.toString() ?? 'Ahmedabad',
+    photo: json['photo']?.toString(),
+    gender: json['gender']?.toString(),
+    food: json['food']?.toString(),
+    smoking: json['smoking']?.toString(),
+    drinking: json['drinking']?.toString(),
+    cleanliness: json['cleanliness']?.toString(),
+    cooking: json['cooking']?.toString(),
+    pets: json['pets'] is bool ? json['pets'] as bool : null,
+    moveIn: _day(json['move_in']),
+    maxBudget: _num(json['max_budget']),
+    autoPost: json['auto_post'] != false,
+  );
+}
+
+FlatsPerson _seekerFrom(Map<String, dynamic> json) {
+  return FlatsPerson(
+    userId: json['user_id']?.toString() ?? '',
+    name: json['name']?.toString() ?? '',
+    city: json['city']?.toString() ?? 'Ahmedabad',
+    office: json['office']?.toString() ?? '',
+    dob: _day(json['dob']),
+    languages: _strings(json['languages']),
+    tenantType: json['tenant_type']?.toString(),
+    smoker: json['smoker'] is bool ? json['smoker'] as bool : null,
+    drinker: json['drinker'] is bool ? json['drinker'] as bool : null,
+    wake: json['wake']?.toString(),
+    food: json['food']?.toString(),
+    pets: json['pets'] is bool ? json['pets'] as bool : null,
+    cooking: json['cooking'] is bool ? json['cooking'] as bool : null,
+    autoPost: json['auto_post'] != false,
+  );
+}
+
+List<dynamic> _asList(dynamic value) {
+  if (value is List) {
+    return value;
+  }
+  if (value is String && value.isNotEmpty) {
+    final decoded = jsonDecode(value);
+    if (decoded is List) {
+      return decoded;
+    }
+  }
+  return const [];
+}
+
+Map<String, dynamic> _asMap(dynamic value) {
+  if (value is Map) {
+    return value.map((key, item) => MapEntry(key.toString(), item));
+  }
+  return const {};
+}
+
+List<String> _strings(dynamic value) {
+  return [for (final item in _asList(value)) item.toString()];
+}
+
+Map<String, String> _stringMap(dynamic value) {
+  final map = _asMap(value);
+  return map.map((key, item) => MapEntry(key, item?.toString() ?? ''));
+}
+
+double? _num(dynamic value) {
+  if (value is num) {
+    return value.toDouble();
+  }
+  return null;
+}
+
+DateTime? _day(dynamic value) {
+  if (value == null) {
+    return null;
+  }
+  return DateTime.tryParse(value.toString());
 }
 
 String _date(DateTime date) {
