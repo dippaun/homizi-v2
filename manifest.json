@@ -3,9 +3,9 @@
     "short_name": "HOMIZI",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#172033",
+    "background_color": "#F75620",
     "theme_color": "#F75620",
-    "description": "HOMIZI — rentals and flatmates in India.",
+    "description": "HOMIZI. Rentals and flatmates in India.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
