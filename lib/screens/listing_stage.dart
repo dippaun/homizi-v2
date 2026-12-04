@@ -144,8 +144,15 @@ class PlacePage extends StatelessWidget {
           ChoiceWrap(
             group: 'possession',
             options: const ['2026-06-01', '2026-07-01', '2026-08-01'],
-            label: (value) => value.substring(0, 7),
-            selected: draft.possession == null ? const [] : [isoDate(draft.possession!)],
+            label: (value) {
+              final parts = value.split('-');
+              return monthLabel(
+                DateTime(int.parse(parts[0]), int.parse(parts[1])),
+              );
+            },
+            selected: draft.possession == null
+                ? const []
+                : [isoDate(draft.possession!)],
             onTap: (value) {
               final parts = value.split('-');
               draft.possession = DateTime(
@@ -231,7 +238,9 @@ class PricePage extends StatelessWidget {
             group: 'per-person',
             options: const ['flat', 'person'],
             label: (value) => value == 'person' ? 'Per person' : 'For the home',
-            selected: [draft.perPerson ? 'person' : 'flat'],
+            selected: draft.perPerson == null
+                ? const []
+                : [draft.perPerson! ? 'person' : 'flat'],
             onTap: (value) {
               draft.perPerson = value == 'person';
               store.touch();
@@ -375,7 +384,10 @@ class ConsentPage extends StatelessWidget {
           activeColor: HomiziColors.orange,
           title: const Text(
             'I accept the terms',
-            style: TextStyle(color: HomiziColors.ink, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: HomiziColors.ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           onChanged: (value) {
             draft.consent = value ?? false;
@@ -405,14 +417,22 @@ class PreviewPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                pg ? draft.pgName : draft.title.isEmpty ? 'Untitled' : draft.title,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                pg
+                    ? draft.pgName
+                    : draft.title.isEmpty
+                    ? 'Untitled'
+                    : draft.title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
               ),
               Text('${draft.area} · ${draft.landmark} · ${draft.pincode}'),
               if (!pg && draft.bhk != null) Text(bhkLabel(draft.bhk)),
               if (!pg && !draft.isRow && draft.rent != null)
                 Text('${inr(draft.rent!)} / month'),
-              if (draft.isRow) const Text('Rent not asked for a row house or bungalow.'),
+              if (draft.isRow)
+                const Text('Rent not asked for a row house or bungalow.'),
               if (pg) Text(_pgRents(draft)),
               Text('Parking · ${parkingLabel(draft.parking)}'),
               Text(draft.furniture.join(', ')),

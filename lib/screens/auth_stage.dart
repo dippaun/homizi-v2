@@ -19,8 +19,9 @@ class _SplashPageState extends State<SplashPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final store = HomiziScope.of(context);
-      Future<void>.delayed(store.splashDelay, () {
-        if (mounted) store.finishSplash();
+      Future<void>.delayed(store.splashDelay, () async {
+        if (!mounted) return;
+        await store.finishSplash();
       });
     });
   }

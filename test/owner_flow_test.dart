@@ -13,6 +13,7 @@ void main() {
     await tapKey(tester, 'step-continue');
     await tapKey(tester, 'chip-building-Sai Residency', scroll: true);
     expect(find.textContaining('380009'), findsOneWidget);
+    expect(find.text('June 2026'), findsOneWidget);
     await tapKey(tester, 'chip-possession-2026-06-01', scroll: true);
     await tapKey(tester, 'step-continue');
     await tapKey(tester, 'chip-bhk-2', scroll: true);

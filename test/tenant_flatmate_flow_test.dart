@@ -21,6 +21,7 @@ void main() {
     await tapKey(tester, 'step-continue');
     expect(find.text('Roommate finder'), findsWidgets);
     expect(find.text('Move in flexibility'), findsOneWidget);
+    await tapKey(tester, 'chip-flex-fixed', scroll: true);
     await tapKey(tester, 'step-continue');
     expect(find.text('Add for scoring'), findsWidgets);
     await tapKey(tester, 'step-continue');
