@@ -42,7 +42,7 @@ Database setup, RLS, and the phone provider are in `supabase/README.md`.
 | Broker | Same listing steps, plus someone leaving / persons required, and brokerage | Broker homepage **Home · Listings · Leads · Chats · Profile** |
 | PG owner | PG name, area, single / double / triple prices, furniture, amenities, parking, photos | PG homepage **Home · My PG · Enquiries · Chats · Profile** |
 
-Match scores are computed only from `matching_rules` and the rules in spec section 5. There is no external model. A right swipe or **I am interested** opens the drafted first message. Chats store that first message only.
+Match scores come from the database functions `list_flat_matches`, `list_flatmate_matches`, and `list_tenant_matches`. They read `matching_rules`, blend any learned multipliers, leave unanswered fields out, and return same-city results including 0%. The device does not score when the database is connected. With no database, the bundled Ahmedabad sample is ranked on the device so the screens still show a percentage. There is no external model. A right swipe or **I am interested** opens the drafted first message. Chats store that first message only. A like, a skip, or that first message updates the learned weights.
 
 ## Open questions — defaults used
 

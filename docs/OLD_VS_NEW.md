@@ -29,7 +29,7 @@ The old client is a large Flutter app (hundreds of Dart files) aimed at several 
 - Listing branches the diagram draws: shared room (owner living there, or broker persons leaving / required), full flat with rent and consent, row house / bungalow without rent or consent, PG sharings with a price for each.
 - Parking: none, bike, car, or both, on the card's other details.
 - Office commute and nearby places (metro, bus, market, hospital, school) from the pincode.
-- A match score whose weights are the `matching_rules` rows (area 20, budget 20, and the rest of the spec table). The card's corner shows only the matched items as `+` signs. HOMIZI fits lists every row, passes first.
+- A match score from `list_flat_matches`, `list_flatmate_matches`, and `list_tenant_matches`. The weights start as the `matching_rules` rows (area 20, budget 20, and the rest of the spec table) and blend with learned multipliers. Unanswered fields are left out. Results are same-city, including 0%. The card's corner shows only the matched items as `+` signs. HOMIZI fits lists every compared row, passes first.
 - The special rules: only a maximum rent, a later move-in is still shown, "prefer not to say" shows men and women, nonveg accepts veg and nonveg.
 - Profile pages per role, and the visitor view with no edit, no email, and no phone.
 - Row level security that matches the spec, checked on a local Postgres, including "a person cannot read someone else's phone" and "a row house can publish with no rent".
@@ -41,7 +41,7 @@ The old client is a large Flutter app (hundreds of Dart files) aimed at several 
 |---|---|---|
 | Registration | v2 | The spec asks for four fields and then the app. v2 does that, then the same phone OTP test pair. The old flow also collects consent, email codes, and several demo paths the spec dropped. |
 | Listing flows | v2 | Owner, broker, and PG each follow the diagram, including the row-house skip and the broker's persons questions. The old wizard is more polished (real photo files, quality checks) but it is a different flow. |
-| Matching | v2 for this product | Scores come only from the seeded rules and add up in the open. The old app ranks with its own priority model, which is richer and not the table Deep signed off. |
+| Matching | v2 for this product | Scores come from the database: seeded `matching_rules`, blended with weights learned from likes, skips, and chat starts. The old app ranks with its own priority model. |
 | Profiles | Old app, for now | The old profile is a finished screen with more states. v2 matches the role designs and the 13 tables, and it hides email and phone from visitors. The six-photo gallery waits on the optional migration, so the page is thinner than the pictures. |
 | Chats | Old app | The old app has a thread, realtime, and a rule against sending a phone number. v2 keeps the drafted first message, which is all the spec's `chats` table can store. |
 | Performance / code size | v2 | v2 is one web client and a small set of screens. The old app pulls maps, payments, push, sentry, and a very large feature tree, so the web download and the mental model are both heavier. |

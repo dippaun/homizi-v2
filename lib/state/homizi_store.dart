@@ -9,8 +9,10 @@ import 'package:homizi/models/records.dart';
 import 'package:homizi/services/gateway.dart';
 
 class HomiziStore extends ChangeNotifier {
-  HomiziStore({required this.gateway, this.splashDelay = const Duration(milliseconds: 400)})
-    : rules = List<Rule>.of(matchingRuleSeed);
+  HomiziStore({
+    required this.gateway,
+    this.splashDelay = const Duration(milliseconds: 400),
+  }) : rules = List<Rule>.of(matchingRuleSeed);
 
   final HomiziGateway gateway;
   final Duration splashDelay;
@@ -27,6 +29,9 @@ class HomiziStore extends ChangeNotifier {
   MateWish? myMateWish;
 
   final List<HomeListing> ownListings = [];
+  final List<HomeListing> remoteHomes = [];
+  final List<MatePerson> remoteMates = [];
+  final List<FlatsPerson> remoteSeekers = [];
   final List<SwipeRecord> swipes = [];
   final List<ChatRecord> chats = [];
 
@@ -85,20 +90,23 @@ class HomiziStore extends ChangeNotifier {
 
   List<HomeListing> get listings {
     final mine = ownListings;
-    final demo = connected ? const <HomeListing>[] : demoListings();
+    final demo = connected ? remoteHomes : demoListings();
     return [...demo, ...mine];
   }
 
   List<MatePerson> get mates {
-    final demo = connected ? const <MatePerson>[] : demoMates();
+    final demo = connected ? remoteMates : demoMates();
     if (myMate == null) {
       return demo;
     }
-    return [...demo.where((person) => person.userId != myMate!.userId), myMate!];
+    return [
+      ...demo.where((person) => person.userId != myMate!.userId),
+      myMate!,
+    ];
   }
 
   List<FlatsPerson> get seekers {
-    final demo = connected ? const <FlatsPerson>[] : demoSeekers();
+    final demo = connected ? remoteSeekers : demoSeekers();
     if (myFlats == null) {
       return demo;
     }
@@ -184,7 +192,10 @@ class HomiziStore extends ChangeNotifier {
       case 'flatsDetails':
         _need(_flatsDetailsError(), 'flatsCommute');
       case 'flatsCommute':
-        _need(flatsDraft.maxCommute == null ? 'Choose a max commute.' : null, 'flatsPrefs');
+        _need(
+          flatsDraft.maxCommute == null ? 'Choose a max commute.' : null,
+          'flatsPrefs',
+        );
       case 'flatsPrefs':
         _need(_flatsPrefError(), 'flatsScoring');
       case 'flatsScoring':
@@ -206,7 +217,10 @@ class HomiziStore extends ChangeNotifier {
         tab = 2;
         reset('shell');
       case 'listKind':
-        _need(listingDraft.listingType == null ? 'Choose what to list.' : null, _afterKind());
+        _need(
+          listingDraft.listingType == null ? 'Choose what to list.' : null,
+          _afterKind(),
+        );
       case 'sharedQ':
         _need(_sharedError(), 'place');
       case 'place':
@@ -223,7 +237,10 @@ class HomiziStore extends ChangeNotifier {
       case 'amenities':
         go('parking');
       case 'parking':
-        _need(listingDraft.parking == null ? 'Choose parking.' : null, 'photos');
+        _need(
+          listingDraft.parking == null ? 'Choose parking.' : null,
+          'photos',
+        );
       case 'photos':
         _need(photoGap(listingDraft.photos), _afterPhotos());
       case 'consent':
@@ -237,11 +254,20 @@ class HomiziStore extends ChangeNotifier {
       case 'published':
         _leavePublished();
       case 'pgName':
-        _need(listingDraft.pgName.trim().isEmpty ? 'Add the PG name.' : null, 'pgArea');
+        _need(
+          listingDraft.pgName.trim().isEmpty ? 'Add the PG name.' : null,
+          'pgArea',
+        );
       case 'pgArea':
-        _need(listingDraft.area.isEmpty ? 'Choose an area.' : null, 'pgSharings');
+        _need(
+          listingDraft.area.isEmpty ? 'Choose an area.' : null,
+          'pgSharings',
+        );
       case 'pgSharings':
-        _need(listingDraft.sharings.isEmpty ? 'Choose a sharing.' : null, 'pgPrices');
+        _need(
+          listingDraft.sharings.isEmpty ? 'Choose a sharing.' : null,
+          'pgPrices',
+        );
       case 'pgPrices':
         _need(_pgPriceError(), 'furniture');
       default:
@@ -269,7 +295,9 @@ class HomiziStore extends ChangeNotifier {
     if (draft.amenities.isEmpty) return 'Choose an amenity.';
     if (draft.maxBudget == null) return 'Add your maximum rent.';
     if (draft.moveIn == null) return 'Choose a move-in month.';
-    if (areaIn(draft.office) == null) return 'Add an Ahmedabad office, college or business address.';
+    if (areaIn(draft.office) == null) {
+      return 'Add an Ahmedabad office, college or business address.';
+    }
     if (draft.food == null) return 'Choose food.';
     if (draft.smoker == null) return 'Choose smoking.';
     if (draft.drinker == null) return 'Choose drinking.';
@@ -300,7 +328,9 @@ class HomiziStore extends ChangeNotifier {
 
   void _copyMatePrefs() {
     final draft = mateDraft;
-    draft.prefGender = draft.gender == 'prefer_not_to_say' ? 'both' : draft.gender;
+    draft.prefGender = draft.gender == 'prefer_not_to_say'
+        ? 'both'
+        : draft.gender;
     draft.prefFood = draft.food;
     draft.prefSmoking = draft.smoking;
     draft.prefDrinking = draft.drinking;
@@ -437,7 +467,7 @@ class HomiziStore extends ChangeNotifier {
       return;
     }
     if (_pendingPhoto == null) {
-      error = 'Add a profile photo.';
+      error = photoRequiredMessage;
       notifyListeners();
       return;
     }
@@ -624,7 +654,7 @@ class HomiziStore extends ChangeNotifier {
       await gateway.saveFlats(profile, wish);
       myFlats = profile;
       myFlatsWish = wish;
-      _recompute();
+      await _loadMatches();
       go('flatsDone');
     });
   }
@@ -665,7 +695,7 @@ class HomiziStore extends ChangeNotifier {
       await gateway.saveMate(profile, wish);
       myMate = profile;
       myMateWish = wish;
-      _recompute();
+      await _loadMatches();
       go('mateDone');
     });
   }
@@ -719,7 +749,7 @@ class HomiziStore extends ChangeNotifier {
     await _run(() async {
       await gateway.saveListing(listing);
       ownListings.add(listing);
-      _recompute();
+      await _loadMatches();
       go('published');
     });
   }
@@ -742,7 +772,9 @@ class HomiziStore extends ChangeNotifier {
       kind: kind,
       listingType: isPg ? 'pg' : draft.listingType!,
       title: isPg ? draft.pgName.trim() : draft.title.trim(),
-      buildingName: draft.building.trim().isEmpty ? null : draft.building.trim(),
+      buildingName: draft.building.trim().isEmpty
+          ? null
+          : draft.building.trim(),
       societyName: draft.society.trim().isEmpty ? null : draft.society.trim(),
       area: draft.area,
       landmark: draft.landmark,
@@ -801,43 +833,47 @@ class HomiziStore extends ChangeNotifier {
     reset('shell');
   }
 
-  void _recompute() {
-    final person = user;
-    final wish = myFlatsWish;
-    final flats = myFlats;
-    if (person != null && wish != null && flats != null) {
-      flatMatches = scoreListings(
-        rules: rules,
-        pref: wish,
-        seekerId: person.id,
-        listings: listings,
-      );
-    }
-    final mate = myMate;
-    final mateWish = myMateWish;
-    if (mate != null && mateWish != null) {
-      mateMatches = scoreMates(
-        rules: rules,
-        pref: mateWish,
-        seeker: mate,
-        people: mates,
-      );
-    }
-    ownerMatches = [];
-    for (final listing in myListings) {
-      final pref = listing.ownerPref;
-      if (listing.kind == 'owner' && listing.accurateMatching && pref != null) {
-        ownerMatches.addAll(
-          scoreTenants(
-            rules: rules,
-            pref: pref,
-            ownerId: person?.id ?? '',
-            tenants: seekers,
-          ),
-        );
+  Future<void> _loadMatches() async {
+    gateway.stageSample(
+      rules: rules,
+      flatsWish: myFlatsWish,
+      flatsPerson: myFlats,
+      mateWish: myMateWish,
+      matePerson: myMate,
+      homes: List<HomeListing>.of(listings),
+      mates: List<MatePerson>.of(mates),
+      seekers: List<FlatsPerson>.of(seekers),
+      ownerListings: List<HomeListing>.of(myListings),
+    );
+    if (user != null && myFlatsWish != null && myFlats != null) {
+      final bundle = await gateway.listFlatMatches();
+      flatMatches = bundle.scores;
+      if (connected) {
+        remoteHomes
+          ..clear()
+          ..addAll(bundle.homes);
       }
+    } else {
+      flatMatches = [];
     }
-    ownerMatches.sort((a, b) => b.score.compareTo(a.score));
+    if (myMate != null && myMateWish != null) {
+      final bundle = await gateway.listMateMatches();
+      mateMatches = bundle.scores;
+      if (connected) {
+        remoteMates
+          ..clear()
+          ..addAll(bundle.mates);
+      }
+    } else {
+      mateMatches = [];
+    }
+    final tenants = await gateway.listTenantMatches();
+    ownerMatches = tenants.scores;
+    if (connected) {
+      remoteSeekers
+        ..clear()
+        ..addAll(tenants.seekers);
+    }
   }
 
   void applyBuilding(String name) {
@@ -1119,7 +1155,14 @@ class HomiziStore extends ChangeNotifier {
     );
     swipes.add(swipe);
     if (connected) {
-      await _run(() => gateway.saveSwipe(swipe));
+      await _run(() async {
+        await gateway.saveSwipe(swipe);
+        try {
+          await _loadMatches();
+        } on GateFailure {
+          // The swipe is stored. The next open reads scores again.
+        }
+      });
     } else {
       notifyListeners();
     }
@@ -1172,7 +1215,8 @@ class HomiziStore extends ChangeNotifier {
     return [
       for (final swipe in swipes)
         if (swipe.userId == me && swipe.action == 'save')
-          if (listingById(swipe.listingId) != null) listingById(swipe.listingId)!,
+          if (listingById(swipe.listingId) != null)
+            listingById(swipe.listingId)!,
     ];
   }
 

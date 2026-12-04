@@ -36,6 +36,7 @@ HomeListing _home({
   double? brokerage,
   bool perPerson = false,
   String? pgName,
+  String? cover,
   bool shareSingle = false,
   double? singleRent,
   double? singleDeposit,
@@ -80,6 +81,7 @@ HomeListing _home({
     brokerage: brokerage,
     perPerson: perPerson,
     pgName: pgName,
+    cover: cover,
     shareSingle: shareSingle,
     singleRent: singleRent,
     singleDeposit: singleDeposit,
@@ -95,14 +97,7 @@ HomeListing _home({
   );
 }
 
-const _furnished = [
-  'Bed',
-  'Wardrobe',
-  'Sofa',
-  'Dining table',
-  'Fridge',
-  'AC',
-];
+const _furnished = ['Bed', 'Wardrobe', 'Sofa', 'Dining table', 'Fridge', 'AC'];
 
 List<HomeListing> demoListings() {
   return [
@@ -112,7 +107,8 @@ List<HomeListing> demoListings() {
       ownerName: 'Suresh Kulkarni',
       kind: 'owner',
       listingType: 'full_flat',
-      title: '2 BHK, Sai Residency, Navrangpura',
+      title: '2 BHK at Sai Residency, a short walk from Law Garden',
+      cover: 'assets/photos/living_01.jpg',
       area: 'Navrangpura',
       buildingName: 'Sai Residency',
       bhk: '2',
@@ -131,7 +127,8 @@ List<HomeListing> demoListings() {
       ownerName: 'Suresh Kulkarni',
       kind: 'owner',
       listingType: 'full_flat',
-      title: '3 BHK, Orchid Plaza, Bodakdev',
+      title: '3 BHK at Orchid Plaza, Bodakdev',
+      cover: 'assets/photos/living_02.jpg',
       area: 'Bodakdev',
       buildingName: 'Orchid Plaza',
       bhk: '3',
@@ -149,7 +146,8 @@ List<HomeListing> demoListings() {
       ownerName: 'Rohan Dalal',
       kind: 'broker',
       listingType: 'shared_room',
-      title: 'Shared room, Shantam Heights, Satellite',
+      title: 'Shared room in Shantam Heights, Satellite',
+      cover: 'assets/photos/bed_01.jpg',
       area: 'Satellite',
       buildingName: 'Shantam Heights',
       bhk: '3',
@@ -172,7 +170,8 @@ List<HomeListing> demoListings() {
       ownerName: 'Sunita Rao',
       kind: 'pg',
       listingType: 'pg',
-      title: 'Sunita PG, Navrangpura',
+      title: 'Sunita PG, a quiet lane off Navrangpura',
+      cover: 'assets/photos/dining_01.jpg',
       area: 'Navrangpura',
       pgName: 'Sunita PG',
       furniture: const ['Bed', 'Wardrobe'],
@@ -197,7 +196,8 @@ List<HomeListing> demoListings() {
       ownerName: 'Suresh Kulkarni',
       kind: 'owner',
       listingType: 'rowhouse',
-      title: 'Row house, Shree Bungalows, Paldi',
+      title: 'Row house in Shree Bungalows, Paldi',
+      cover: 'assets/photos/exterior_01.jpg',
       area: 'Paldi',
       societyName: 'Shree Bungalows',
       bhk: '3',
@@ -294,6 +294,30 @@ List<FlatsPerson> demoSeekers() {
       cooking: false,
     ),
   ];
+}
+
+const samplePortraits = <String, String>{
+  'sample:face': 'assets/avatars/avatar_01.webp',
+  'sample:ananya': 'assets/avatars/avatar_01.webp',
+  'sample:harsh': 'assets/avatars/avatar_02.webp',
+  'sample:meera': 'assets/avatars/avatar_03.webp',
+  'sample:jay': 'assets/avatars/avatar_04.webp',
+  'sample:neel': 'assets/avatars/avatar_05.webp',
+  'sample:suresh': 'assets/avatars/avatar_06.webp',
+};
+
+String? portraitAsset(String? photo) {
+  if (photo == null) {
+    return null;
+  }
+  final mapped = samplePortraits[photo];
+  if (mapped != null) {
+    return mapped;
+  }
+  if (photo.startsWith('assets/')) {
+    return photo;
+  }
+  return null;
 }
 
 String sampleInitial(String? photo, String name) {

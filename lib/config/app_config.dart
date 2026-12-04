@@ -36,6 +36,11 @@ const devCodeRefusedMessage =
 const phoneProviderOffMessage =
     'Mobile sign-in is not switched on for this project. No text message was sent.';
 
+const smsSendFailedMessage =
+    'The text message did not go out. Please try again in a moment.';
+
+const photoRequiredMessage = 'Add a profile photo.';
+
 const indianMobileInvalidMessage =
     'Enter a 10-digit mobile number starting with 6, 7, 8, or 9.';
 

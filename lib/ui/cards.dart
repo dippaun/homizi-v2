@@ -37,7 +37,8 @@ class _PropertyCardState extends State<PropertyCard> {
     return GestureDetector(
       key: Key('property-card-${listing.id}'),
       onTap: widget.onOpen,
-      onHorizontalDragUpdate: (details) => setState(() => _dx += details.delta.dx),
+      onHorizontalDragUpdate: (details) =>
+          setState(() => _dx += details.delta.dx),
       onHorizontalDragEnd: (details) {
         final go = _dx.abs() > 72 || details.primaryVelocity!.abs() > 400;
         final right = _dx > 0;
@@ -68,7 +69,10 @@ class _PropertyCardState extends State<PropertyCard> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const ColoredBox(color: HomiziColors.ink),
+              if (listing.cover != null)
+                Image(image: AssetImage(listing.cover!), fit: BoxFit.cover)
+              else
+                const ColoredBox(color: HomiziColors.ink),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -79,17 +83,18 @@ class _PropertyCardState extends State<PropertyCard> {
                   ),
                 ),
               ),
-              Center(
-                child: Text(
-                  listing.photos.isEmpty ? 'Home' : listing.photos.first,
-                  style: const TextStyle(
-                    color: HomiziColors.whiteSoft,
-                    fontFamily: 'PlusJakartaSans',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 28,
+              if (listing.cover == null)
+                Center(
+                  child: Text(
+                    listing.photos.isEmpty ? 'Home' : listing.photos.first,
+                    style: const TextStyle(
+                      color: HomiziColors.whiteSoft,
+                      fontFamily: 'PlusJakartaSans',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 28,
+                    ),
                   ),
                 ),
-              ),
               Positioned(
                 top: 16,
                 left: 16,
@@ -145,7 +150,9 @@ class _PropertyCardState extends State<PropertyCard> {
                               if (listing.bhk != null) bhkLabel(listing.bhk),
                               listing.area,
                             ].join(' · '),
-                            style: const TextStyle(color: HomiziColors.whiteSoft),
+                            style: const TextStyle(
+                              color: HomiziColors.whiteSoft,
+                            ),
                           ),
                         ],
                       ),
@@ -209,9 +216,23 @@ class RoommateCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
+            if (portraitAsset(photo) != null)
+              Image(image: AssetImage(portraitAsset(photo)!), fit: BoxFit.cover)
+            else
+              const ColoredBox(color: HomiziColors.ink),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [HomiziColors.clear, HomiziColors.scrim],
+                  stops: [0.35, 1],
+                ),
+              ),
+            ),
             Center(
               child: Text(
-                sampleInitial(photo, name),
+                portraitAsset(photo) == null ? sampleInitial(photo, name) : '',
                 style: const TextStyle(
                   color: HomiziColors.white,
                   fontSize: 96,
@@ -323,7 +344,12 @@ class _Pill extends StatelessWidget {
 }
 
 class AvatarBadge extends StatelessWidget {
-  const AvatarBadge({required this.name, this.photo, this.radius = 36, super.key});
+  const AvatarBadge({
+    required this.name,
+    this.photo,
+    this.radius = 36,
+    super.key,
+  });
 
   final String name;
   final String? photo;
@@ -340,15 +366,24 @@ class AvatarBadge extends StatelessWidget {
         color: HomiziColors.orangeWash,
         border: Border.all(color: HomiziColors.orange, width: 3),
       ),
-      child: Text(
-        sampleInitial(photo, name),
-        style: const TextStyle(
-          fontFamily: 'PlusJakartaSans',
-          fontWeight: FontWeight.w800,
-          fontSize: 22,
-          color: HomiziColors.ink,
-        ),
-      ),
+      child: portraitAsset(photo) == null
+          ? Text(
+              sampleInitial(photo, name),
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w800,
+                fontSize: 22,
+                color: HomiziColors.ink,
+              ),
+            )
+          : ClipOval(
+              child: Image(
+                image: AssetImage(portraitAsset(photo)!),
+                width: radius * 2,
+                height: radius * 2,
+                fit: BoxFit.cover,
+              ),
+            ),
     );
   }
 }

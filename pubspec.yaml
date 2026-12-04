@@ -21,6 +21,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/
+    - assets/photos/
+    - assets/avatars/
+    - assets/images/real/
   fonts:
     - family: PlusJakartaSans
       fonts:
